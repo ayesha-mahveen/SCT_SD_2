@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Guess The Number</title>
+
+<style>
+body{
+margin:0;
+font-family:'Comic Sans MS', cursive;
+background:linear-gradient(-45deg,#ff9a9e,#fad0c4,#a18cd1,#fbc2eb);
+background-size:400% 400%;
+animation:gradientMove 12s ease infinite;
+overflow:hidden;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+@keyframes gradientMove{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+.screen{
+position:absolute;
+width:100%;
+height:100%;
+display:flex;
+justify-content:center;
+align-items:center;
+transition:0.5s;
+}
+
+.hidden{
+opacity:0;
+pointer-events:none;
+transform:scale(1.1);
+}
+
+.card{
+background:white;
+padding:30px;
+border-radius:25px;
+width:360px;
+text-align:center;
+box-shadow:0 20px 50px rgba(0,0,0,0.3);
+}
+
+/* Buttons */
+button{
+padding:8px 16px;
+border:none;
+border-radius:12px;
+cursor:pointer;
+font-weight:bold;
+margin:5px;
+background:linear-gradient(45deg,#ff4b2b,#ff416c);
+color:white;
+transition:0.3s;
+}
+button:hover{transform:scale(1.1);}
+
+input,select{
+padding:8px;
+width:85%;
+border-radius:12px;
+border:2px solid #ff4081;
+margin:6px 0;
+}
+
+/* Hearts */
+#health{
+margin-bottom:10px;
+}
+.heart{
+font-size:24px;
+transition:0.3s;
+}
+.dead{
+opacity:0.2;
+transform:scale(0.7);
+}
+
+/* Shake */
+@keyframes shake{
+0%{transform:translateX(0);}
+25%{transform:translateX(-6px);}
+50%{transform:translateX(6px);}
+75%{transform:translateX(-6px);}
+100%{transform:translateX(0);}
+}
+.shake{animation:shake 0.4s;}
+
+/* Animals */
+.animal{
+position:absolute;
+font-size:80px;
+z-index:999;
+pointer-events:none;
+}
+
+@keyframes slideAcross{
+from{transform:translateX(-100px);}
+to{transform:translateX(120vw);}
+}
+
+@keyframes bounce{
+0%{transform:translateY(0);}
+50%{transform:translateY(-80px);}
+100%{transform:translateY(0);}
+}
+
+@keyframes spin{
+from{transform:rotate(0deg);}
+to{transform:rotate(360deg);}
+}
+
+/* Confetti */
+.confetti{
+position:absolute;
+width:10px;
+height:10px;
+animation:fall 2s linear forwards;
+}
+@keyframes fall{
+to{transform:translateY(600px) rotate(360deg);opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen">
+<div class="card">
+<h2>🎯 Guess The Number</h2>
+<input type="text" id="playerName" placeholder="Enter your name 😎">
+<select id="difficulty">
+<option value="50">Easy (1-50)</option>
+<option value="100">Medium (1-100)</option>
+<option value="200">Hard (1-200)</option>
+</select>
+<button onclick="startGame()">START 🚀</button>
+</div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen hidden">
+<div class="card" id="gameCard">
+<h2 id="welcome"></h2>
+
+<div id="health"></div>
+
+<input type="number" id="guess" placeholder="Enter guess 🎯">
+<button onclick="checkGuess()">Guess</button>
+
+<p id="message"></p>
+
+<div>Score: <span id="score">0</span></div>
+<button onclick="restart()">Back</button>
+</div>
+</div>
+
+<!-- AUDIO -->
+<audio id="bgMusic" loop>
+<source src="https://cdn.pixabay.com/audio/2022/03/15/audio_7f1e8e0df3.mp3">
+</audio>
+
+<audio id="winMusic">
+<source src="https://cdn.pixabay.com/audio/2021/08/04/audio_4f75d9b6b1.mp3">
+</audio>
+
+<audio id="pooSound">
+<source src="https://cdn.pixabay.com/audio/2022/03/15/audio_3cb58d33e4.mp3">
+</audio>
+
+<script>
+let randomNumber;
+let maxNumber;
+let lives;
+let score=0;
+
+function startGame(){
+let name=document.getElementById("playerName").value||"Player";
+maxNumber=Number(document.getElementById("difficulty").value);
+lives=5;
+score=0;
+
+randomNumber=Math.floor(Math.random()*maxNumber)+1;
+
+document.getElementById("welcome").innerText="Good luck "+name+" 🎯";
+document.getElementById("score").innerText=score;
+
+document.getElementById("startScreen").classList.add("hidden");
+document.getElementById("gameScreen").classList.remove("hidden");
+
+initHearts();
+
+let bg=document.getElementById("bgMusic");
+bg.volume=0.3;
+bg.play();
+}
+
+function initHearts(){
+let health=document.getElementById("health");
+health.innerHTML="";
+for(let i=0;i<lives;i++){
+health.innerHTML+="<span class='heart'>❤️</span>";
+}
+}
+
+function updateHearts(){
+let hearts=document.querySelectorAll(".heart");
+if(lives>=0 && hearts[lives]){
+hearts[lives].classList.add("dead");
+}
+}
+
+function checkGuess(){
+let guess=Number(document.getElementById("guess").value);
+if(!guess)return;
+
+if(guess===randomNumber){
+score+=20;
+document.getElementById("score").innerText=score;
+document.getElementById("message").innerText="🎉 Correct!!!";
+document.getElementById("winMusic").play();
+launchConfetti();
+showAnimal("win");
+randomNumber=Math.floor(Math.random()*maxNumber)+1;
+}else{
+lives--;
+updateHearts();
+document.getElementById("message").innerText=
+guess>randomNumber?"📉 Too High!":"📈 Too Low!";
+document.getElementById("pooSound").play();
+showAnimal("wrong");
+
+if(lives<=0){
+gameOver();
+}
+}
+}
+
+function gameOver(){
+document.getElementById("message").innerText="💥 Game Over! Number was "+randomNumber;
+showAnimal("gameover");
+}
+
+function showAnimal(type){
+let a=document.createElement("div");
+a.classList.add("animal");
+
+if(type==="win"){
+a.innerText="🐶";
+a.style.left="50%";
+a.style.top="50%";
+a.style.animation="spin 1s linear infinite";
+}
+
+if(type==="wrong"){
+a.innerText="🐔";
+a.style.top="70%";
+a.style.animation="slideAcross 2s linear forwards";
+}
+
+if(type==="gameover"){
+a.innerText="🐼";
+a.style.left="50%";
+a.style.top="50%";
+a.style.animation="bounce 1s ease infinite";
+}
+
+document.body.appendChild(a);
+setTimeout(()=>a.remove(),3000);
+}
+
+function launchConfetti(){
+for(let i=0;i<40;i++){
+let c=document.createElement("div");
+c.classList.add("confetti");
+c.style.left=Math.random()*window.innerWidth+"px";
+c.style.backgroundColor=randomColor();
+document.body.appendChild(c);
+setTimeout(()=>c.remove(),2000);
+}
+}
+
+function randomColor(){
+const colors=["#ff4081","#42a5f5","#66bb6a","#ffa726","#ab47bc"];
+return colors[Math.floor(Math.random()*colors.length)];
+}
+
+function restart(){
+document.getElementById("gameScreen").classList.add("hidden");
+document.getElementById("startScreen").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
